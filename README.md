@@ -1,12 +1,12 @@
 # k8s-ssh-router
 
-`k8s-ssh-router` is a Go application designed to handle SSH connections and forward them to specific services within a Kubernetes cluster. It uses Kubernetes secrets for authentication and supports various SSH functionalities, including SFTP.
+`k8s-ssh-router` is a Go application designed to handle SSH connections and forward them to specific services within a Kubernetes cluster. It uses Kubernetes secrets for authentication and supports SSH shell and command execution.
 
 ## Features
 
 - **SSH Authentication:** Uses Kubernetes secrets for user authentication.
 - **Forwarding:** Forwards SSH connections to specific services in the cluster.
-- **SFTP Support:** Supports file transfers via SFTP.
+- **SFTP (experimental, unavailable):** SFTP subsystem requests are rejected. The unfinished prototype is retained as [development reference](docs/experimental/sftp/README.md), outside the compiled application.
 - **Metrics:** Exposes Prometheus metrics for active sessions.
 - **Configurable:** Various options can be configured via command-line arguments or environment variables.
 

@@ -14,7 +14,7 @@ import (
 	"k8s.io/client-go/rest"
 )
 
-func RunServer(reconcileInterval, sshPort, metricsPort int, namespace, privateKeyPath string) {
+func RunServer(reconcileInterval, sshPort, metricsPort int, namespace, privateKeyPath string, clientset kubernetes.Interface, config *rest.Config) {
 	go func() {
 		readyCh := make(chan struct{})
 		if _, err := k8s.WatchSecretsClusterWide(reconcileInterval, namespace, readyCh); err != nil {
@@ -22,14 +22,6 @@ func RunServer(reconcileInterval, sshPort, metricsPort int, namespace, privateKe
 		}
 	}()
 	go metrics.StartMetricsServer(metricsPort)
-	config, err := rest.InClusterConfig()
-	if err != nil {
-		log.Fatalf("Failed to create in-cluster config: %v", err)
-	}
-	clientset, err := kubernetes.NewForConfig(config)
-	if err != nil {
-		log.Fatalf("Failed to create Kubernetes client: %v", err)
-	}
 	startSSHServer(sshPort, privateKeyPath, clientset, config)
 }
 

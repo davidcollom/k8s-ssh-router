@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	clientFake "k8s.io/client-go/kubernetes/fake"
@@ -27,7 +28,8 @@ func TestReconcileCache(t *testing.T) {
 			"password": []byte("testpassword"),
 		},
 	}
-	clientset.CoreV1().Secrets("default").Create(context.TODO(), secret, metav1.CreateOptions{})
+	_, err := clientset.CoreV1().Secrets("default").Create(context.TODO(), secret, metav1.CreateOptions{})
+	require.NoError(t, err)
 
 	// Start reconciliation
 	reconcileCache(clientset, "default")
@@ -48,7 +50,8 @@ func TestReconcileCache(t *testing.T) {
 
 	// Modify secret and start reconciliation again
 	secret.Data["password"] = []byte("newpassword")
-	clientset.CoreV1().Secrets("default").Update(context.TODO(), secret, metav1.UpdateOptions{})
+	_, err = clientset.CoreV1().Secrets("default").Update(context.TODO(), secret, metav1.UpdateOptions{})
+	require.NoError(t, err)
 
 	reconcileCache(clientset, "default")
 	cachedSecret, found = GetSecretFromCache(usernameWithNamespace)
@@ -57,7 +60,7 @@ func TestReconcileCache(t *testing.T) {
 	assert.Equal(t, expectedData, cachedSecret, "Modified secret data should match")
 
 	// Delete secret and start reconciliation again
-	clientset.CoreV1().Secrets("default").Delete(context.TODO(), secret.Name, metav1.DeleteOptions{})
+	require.NoError(t, clientset.CoreV1().Secrets("default").Delete(context.TODO(), secret.Name, metav1.DeleteOptions{}))
 
 	reconcileCache(clientset, "default")
 	_, found = GetSecretFromCache(usernameWithNamespace)

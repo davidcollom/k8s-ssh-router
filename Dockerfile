@@ -1,5 +1,5 @@
 # Use the official Go image as the build environment
-FROM golang:1.27 as builder
+FROM --platform=$BUILDPLATFORM golang:1.27.4 AS builder
 
 # Set the working directory inside the container
 WORKDIR /app
@@ -14,7 +14,9 @@ RUN go mod download
 COPY . .
 
 # Build the application
-RUN go build -o k8s-ssh-router ./cmd
+ARG TARGETOS
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o k8s-ssh-router ./cmd
 
 # Use a minimal base image for the final image
 FROM alpine:latest

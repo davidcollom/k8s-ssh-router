@@ -16,22 +16,32 @@ func handleSSHRequests(clientset kubernetes.Interface, restClient rest.Interface
 		switch req.Type {
 		case "pty-req":
 			isTerminal = true
-			req.Reply(true, nil)
+			if err := req.Reply(true, nil); err != nil {
+				log.Printf("Failed to reply to PTY request: %v", err)
+			}
 		case "exec":
 			command := string(req.Payload[4:])
 			log.Printf("Received exec request: %s", command)
 			if err := k8s.ExecInPod(clientset, restClient, executor, config, username, command, channel, isTerminal); err != nil {
 				log.Printf("Exec in pod failed: %v", err)
-				channel.Stderr().Write([]byte(err.Error()))
+				if _, writeErr := channel.Stderr().Write([]byte(err.Error())); writeErr != nil {
+					log.Printf("Failed to send command error: %v", writeErr)
+				}
 			}
-			channel.Close()
+			if err := channel.Close(); err != nil {
+				log.Printf("Failed to close command channel: %v", err)
+			}
 		case "shell":
 			log.Printf("Received shell request")
 			if err := k8s.ExecInPod(clientset, restClient, executor, config, username, "", channel, isTerminal); err != nil {
 				log.Printf("Exec in pod failed: %v", err)
-				channel.Stderr().Write([]byte(err.Error()))
+				if _, writeErr := channel.Stderr().Write([]byte(err.Error())); writeErr != nil {
+					log.Printf("Failed to send shell error: %v", writeErr)
+				}
 			}
-			channel.Close()
+			if err := channel.Close(); err != nil {
+				log.Printf("Failed to close shell channel: %v", err)
+			}
 		// case "subsystem":
 		// 	subsystem := string(req.Payload[4:])
 		// 	if subsystem == "sftp" {
@@ -44,7 +54,9 @@ func handleSSHRequests(clientset kubernetes.Interface, restClient rest.Interface
 		// 	}
 		default:
 			log.Printf("Unknown request type: %s", req.Type)
-			req.Reply(false, nil)
+			if err := req.Reply(false, nil); err != nil {
+				log.Printf("Failed to reject unsupported request: %v", err)
+			}
 		}
 	}
 }
@@ -55,7 +67,11 @@ func HandleSSHConnection(conn net.Conn, sshConfig *ssh.ServerConfig, clientset k
 		log.Printf("Failed to handshake: %v", err)
 		return
 	}
-	defer sshConn.Close()
+	defer func() {
+		if err := sshConn.Close(); err != nil {
+			log.Printf("Failed to close SSH connection: %v", err)
+		}
+	}()
 
 	go ssh.DiscardRequests(reqs)
 
