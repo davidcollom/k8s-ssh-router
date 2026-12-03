@@ -59,7 +59,7 @@ func TestWatchSecretsClusterWide(t *testing.T) {
 	informer := factory.Core().V1().Secrets().Informer()
 
 	// Add event handlers to the informer
-	informer.AddEventHandler(cache.ResourceEventHandlerFuncs{
+	_, handlerErr := informer.AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc: func(obj interface{}) {
 			log.Println("Processing added event")
 			secret := obj.(*v1.Secret)
@@ -80,6 +80,7 @@ func TestWatchSecretsClusterWide(t *testing.T) {
 			log.Printf("Deleted secret: %s, cache size: %d\n", usernameWithNamespace, localCache.ItemCount())
 		},
 	})
+	require.NoError(t, handlerErr)
 
 	// Start the informer
 	go informer.Run(readyCh)

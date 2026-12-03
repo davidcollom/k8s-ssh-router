@@ -77,7 +77,7 @@ func TestStartSSHServer(t *testing.T) {
 
 	sshClientConn, chans, reqs, err := ssh.NewClientConn(conn, listenAddr, clientConfig)
 	require.NoError(t, err, "Failed to establish SSH client connection")
-	defer sshClientConn.Close()
+	defer func() { _ = sshClientConn.Close() }()
 
 	go ssh.DiscardRequests(reqs)
 	go func() {
@@ -88,11 +88,11 @@ func TestStartSSHServer(t *testing.T) {
 			go func() {
 				for req := range requests {
 					if req.WantReply {
-						req.Reply(true, nil)
+						require.NoError(t, req.Reply(true, nil))
 					}
 				}
 			}()
-			channel.Close()
+			require.NoError(t, channel.Close())
 		}
 	}()
 

@@ -66,16 +66,6 @@ func (m *mockExecutor) Stream(options remotecommand.StreamOptions) error {
 	return m.StreamFunc(options)
 }
 
-type mockSSHRequest struct {
-	ssh.Request
-	mock.Mock
-}
-
-func (m *mockSSHRequest) Reply(ok bool, payload []byte) error {
-	args := m.Called(ok, payload)
-	return args.Error(0)
-}
-
 func TestHandleSSHRequests(t *testing.T) {
 	clientset := clientFake.NewSimpleClientset()
 	config := &rest.Config{Host: "http://localhost"}
@@ -186,7 +176,7 @@ func getRandomPort() (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	defer listener.Close()
+	defer func() { _ = listener.Close() }()
 	return listener.Addr().(*net.TCPAddr).Port, nil
 }
 
@@ -246,7 +236,7 @@ func TestHandleSSHConnection(t *testing.T) {
 
 	sshClientConn, chans, reqs, err := ssh.NewClientConn(conn, listenAddr, clientConfig)
 	require.NoError(t, err, "Failed to establish SSH client connection")
-	defer sshClientConn.Close()
+	defer func() { _ = sshClientConn.Close() }()
 
 	go ssh.DiscardRequests(reqs)
 	go func() {
@@ -257,11 +247,11 @@ func TestHandleSSHConnection(t *testing.T) {
 			go func() {
 				for req := range requests {
 					if req.WantReply {
-						req.Reply(true, nil)
+						require.NoError(t, req.Reply(true, nil))
 					}
 				}
 			}()
-			channel.Close()
+			require.NoError(t, channel.Close())
 		}
 	}()
 

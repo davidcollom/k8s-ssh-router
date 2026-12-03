@@ -3,21 +3,28 @@ package metrics
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestStartMetricsServer(t *testing.T) {
 	go StartMetricsServer(2113)
 
 	req, err := http.NewRequest("GET", "http://127.0.0.1:2113/metrics", nil)
-	assert.NoError(t, err, "Failed to create request")
+	require.NoError(t, err, "Failed to create request")
 
-	resp, err := http.DefaultClient.Do(req)
-	assert.NoError(t, err, "Failed to get response")
-
-	assert.Equal(t, http.StatusOK, resp.StatusCode, "Expected status 200")
+	client := &http.Client{Timeout: time.Second}
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		resp, err := client.Do(req)
+		if !assert.NoError(c, err, "Failed to get response") {
+			return
+		}
+		assert.Equal(c, http.StatusOK, resp.StatusCode, "Expected status 200")
+		assert.NoError(c, resp.Body.Close())
+	}, 5*time.Second, 10*time.Millisecond, "Metrics server did not become ready")
 }
 
 func TestActiveSessions(t *testing.T) {
