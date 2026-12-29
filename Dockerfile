@@ -1,5 +1,5 @@
 # Use the official Go image as the build environment
-FROM --platform=$BUILDPLATFORM golang:1.27.4 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS builder
 
 # Set the working directory inside the container
 WORKDIR /app
